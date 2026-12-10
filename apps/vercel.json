@@ -1,0 +1,5 @@
+{
+  "buildCommand": "bunx turbo run build --filter=@koachat/web",
+  "outputDirectory": "apps/web/.next",
+  "installCommand": "bun install"
+}

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Acme Corp - Test Site</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      max-width: 800px;
+      margin: 4rem auto;
+      padding: 0 2rem;
+      line-height: 1.6;
+      color: #333;
+    }
+    h1 { color: #111; }
+    .hero {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 3rem;
+      border-radius: 12px;
+      margin-bottom: 2rem;
+    }
+    .hero h1 { color: white; margin: 0 0 1rem 0; }
+    .features { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .feature {
+      background: #f5f5f5;
+      padding: 1.5rem;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="hero">
+    <h1>Welcome to Acme Corp 🚀</h1>
+    <p>We build amazing products. Need help? Click the chat bubble in the bottom-right corner!</p>
+  </div>
+
+  <h2>Our Features</h2>
+  <div class="features">
+    <div class="feature">
+      <h3>⚡ Fast</h3>
+      <p>Lightning-fast performance for all your needs.</p>
+    </div>
+    <div class="feature">
+      <h3>🔒 Secure</h3>
+      <p>Enterprise-grade security built in.</p>
+    </div>
+    <div class="feature">
+      <h3>🎨 Beautiful</h3>
+      <p>Designed with care and attention to detail.</p>
+    </div>
+    <div class="feature">
+      <h3>💬 Support</h3>
+      <p>24/7 customer support via live chat.</p>
+    </div>
+  </div>
+
+  <!-- THIS IS THE EMBED SCRIPT A CUSTOMER WOULD PASTE -->
+  <script
+    src="http://localhost:3000/widget.js"
+    data-org-id="MANKOVSREXTmaPK8yNIQz6SU49Z2lU0m"
+  ></script>
+</body>
+</html>

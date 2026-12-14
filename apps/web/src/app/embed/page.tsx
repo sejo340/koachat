@@ -1,217 +1,176 @@
 "use client";
 
-import { useState, useEffect, useRef, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
-import { trpc } from "@/lib/trpc";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { authClient } from "../lib/auth-client";
 
-function ChatWidget() {
-  const searchParams = useSearchParams();
-  const orgId = searchParams.get("orgId") || "";
-
+export default function Home() {
+  const router = useRouter();
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [message, setMessage] = useState("");
-  const [started, setStarted] = useState(false);
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [checking, setChecking] = useState(true);
 
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  const { data: messages } = trpc.widget.getMessages.useQuery(
-    { organizationId: orgId, contactEmail: email },
-    { enabled: started && !!orgId && !!email, refetchInterval: 3000 }
-  );
-
-  const sendMessage = trpc.widget.sendMessage.useMutation({
-    onSuccess: () => {
-      setMessage("");
-      setStarted(true);
-    },
-  });
-
+  // If already signed in, go straight to the inbox
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [messages]);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!orgId || !name || !email || !message) return;
-    sendMessage.mutate({
-      organizationId: orgId,
-      contactName: name,
-      contactEmail: email,
-      message,
+    authClient.getSession().then(({ data }) => {
+      if (data?.session) router.push("/inbox");
+      setChecking(false);
     });
-  };
+  }, [router]);
 
-  if (!started) {
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      if (mode === "signup") {
+        const { error } = await authClient.signUp.email({
+          name,
+          email,
+          password,
+        });
+        if (error) throw new Error(error.message || "Sign up failed");
+      } else {
+        const { error } = await authClient.signIn.email({
+          email,
+          password,
+        });
+        if (error) throw new Error(error.message || "Sign in failed");
+      }
+      router.push("/inbox");
+    } catch (err: any) {
+      setError(err.message || "Something went wrong");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (checking) {
     return (
-      <div style={{
-        height: "100vh",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        padding: "1.5rem",
-        fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-        background: "#fff",
-      }}>
-        <h2 style={{ margin: "0 0 0.5rem 0", fontSize: "1.25rem" }}>💬 Chat with us</h2>
-        <p style={{ color: "#666", fontSize: "0.9rem", margin: "0 0 1.5rem 0" }}>
-          We typically reply within a few minutes.
-        </p>
-        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-          <input
-            placeholder="Your name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            style={{ padding: "0.75rem", borderRadius: "8px", border: "1px solid #ddd", fontSize: "0.95rem" }}
-            required
-          />
-          <input
-            placeholder="Your email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            style={{ padding: "0.75rem", borderRadius: "8px", border: "1px solid #ddd", fontSize: "0.95rem" }}
-            required
-          />
-          <input
-            placeholder="Type your message..."
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            style={{ padding: "0.75rem", borderRadius: "8px", border: "1px solid #ddd", fontSize: "0.95rem" }}
-            required
-          />
-          <button
-            type="submit"
-            style={{
-              padding: "0.75rem",
-              background: "#0070f3",
-              color: "white",
-              border: "none",
-              borderRadius: "8px",
-              fontSize: "0.95rem",
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            Start conversation
-          </button>
-        </form>
+      <div style={wrap}>
+        <p style={{ color: "#666" }}>Loading…</p>
       </div>
     );
   }
 
   return (
-    <div style={{
-      height: "100vh",
-      display: "flex",
-      flexDirection: "column",
-      fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-      background: "#fff",
-    }}>
-      <div style={{
-        padding: "1rem",
-        background: "#0070f3",
-        color: "white",
-        display: "flex",
-        alignItems: "center",
-        gap: "0.75rem",
-      }}>
-        <div style={{
-          width: "32px",
-          height: "32px",
-          borderRadius: "50%",
-          background: "rgba(255,255,255,0.2)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontSize: "1rem",
-        }}>💬</div>
-        <div>
-          <div style={{ fontWeight: 600, fontSize: "0.95rem" }}>KoaChat Support</div>
-          <div style={{ fontSize: "0.75rem", opacity: 0.9 }}>We typically reply instantly</div>
+    <div style={wrap}>
+      <div style={card}>
+        <h1 style={{ margin: "0 0 4px", fontSize: 24 }}>KoaChat</h1>
+        <p style={{ margin: "0 0 20px", color: "#666", fontSize: 14 }}>
+          {mode === "signin"
+            ? "Sign in to your agent dashboard"
+            : "Create an account & organization"}
+        </p>
+
+        <div style={tabs}>
+          <button
+            style={tab(mode === "signin")}
+            onClick={() => setMode("signin")}
+          >
+            Sign In
+          </button>
+          <button
+            style={tab(mode === "signup")}
+            onClick={() => setMode("signup")}
+          >
+            Sign Up
+          </button>
         </div>
-      </div>
 
-      <div ref={scrollRef} style={{
-        flex: 1,
-        overflowY: "auto",
-        padding: "1rem",
-        display: "flex",
-        flexDirection: "column",
-        gap: "0.5rem",
-        background: "#fafafa",
-      }}>
-        {messages && messages.length > 0 ? (
-          messages.map((msg: any) => (
-            <div key={msg.id} style={{
-              alignSelf: msg.senderType === "visitor" ? "flex-end" : "flex-start",
-              maxWidth: "80%",
-            }}>
-              <div style={{
-                background: msg.senderType === "visitor" ? "#0070f3" : "#e5e7eb",
-                color: msg.senderType === "visitor" ? "white" : "#111",
-                padding: "0.6rem 0.85rem",
-                borderRadius: "12px",
-                fontSize: "0.9rem",
-                lineHeight: 1.4,
-              }}>
-                {msg.content}
-              </div>
-            </div>
-          ))
-        ) : (
-          <p style={{ color: "#888", textAlign: "center", marginTop: "2rem", fontSize: "0.9rem" }}>
-            No messages yet. Say hi! 👋
-          </p>
-        )}
-      </div>
+        <form onSubmit={handleSubmit} style={{ display: "grid", gap: 12 }}>
+          {mode === "signup" && (
+            <input
+              style={input}
+              placeholder="Your name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+          )}
+          <input
+            style={input}
+            type="email"
+            placeholder="Email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+          <input
+            style={input}
+            type="password"
+            placeholder="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
 
-      <form onSubmit={handleSubmit} style={{
-        padding: "0.75rem",
-        borderTop: "1px solid #eee",
-        display: "flex",
-        gap: "0.5rem",
-        background: "white",
-      }}>
-        <input
-          placeholder="Type a message..."
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          style={{
-            flex: 1,
-            padding: "0.6rem 0.85rem",
-            borderRadius: "20px",
-            border: "1px solid #ddd",
-            fontSize: "0.9rem",
-            outline: "none",
-          }}
-        />
-        <button
-          type="submit"
-          style={{
-            padding: "0.6rem 1rem",
-            background: "#0070f3",
-            color: "white",
-            border: "none",
-            borderRadius: "20px",
-            fontSize: "0.9rem",
-            fontWeight: 600,
-            cursor: "pointer",
-          }}
-        >
-          Send
-        </button>
-      </form>
+          {error && (
+            <p style={{ color: "#d00", fontSize: 13, margin: 0 }}>{error}</p>
+          )}
+
+          <button type="submit" style={btn} disabled={loading}>
+            {loading
+              ? "Please wait…"
+              : mode === "signin"
+              ? "Sign In"
+              : "Create Account"}
+          </button>
+        </form>
+      </div>
     </div>
   );
 }
 
-export default function EmbedPage() {
-  return (
-    <Suspense fallback={<div style={{ padding: "1rem" }}>Loading chat...</div>}>
-      <ChatWidget />
-    </Suspense>
-  );
-}
+const wrap: React.CSSProperties = {
+  minHeight: "100vh",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  background: "#f6f7f9",
+  fontFamily:
+    "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+};
+const card: React.CSSProperties = {
+  width: 360,
+  background: "#fff",
+  border: "1px solid #e5e7eb",
+  borderRadius: 12,
+  padding: 28,
+  boxShadow: "0 8px 24px rgba(0,0,0,0.06)",
+};
+const tabs: React.CSSProperties = {
+  display: "flex",
+  gap: 8,
+  marginBottom: 18,
+};
+const tab = (active: boolean): React.CSSProperties => ({
+  flex: 1,
+  padding: "8px 0",
+  border: "1px solid #e5e7eb",
+  borderRadius: 8,
+  background: active ? "#0070f3" : "#fff",
+  color: active ? "#fff" : "#333",
+  cursor: "pointer",
+  fontSize: 14,
+});
+const input: React.CSSProperties = {
+  padding: "10px 12px",
+  border: "1px solid #d1d5db",
+  borderRadius: 8,
+  fontSize: 14,
+  outline: "none",
+};
+const btn: React.CSSProperties = {
+  padding: "11px 0",
+  background: "#0070f3",
+  color: "#fff",
+  border: "none",
+  borderRadius: 8,
+  fontSize: 15,
+  cursor: "pointer",
+};

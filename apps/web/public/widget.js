@@ -11,7 +11,7 @@
   }
 
   // 2. Configuration
-  const APP_URL = window.location.origin; // Works in dev; in prod, replace with your domain
+  const APP_URL = "https://koachat-i5md.vercel.app"; // Production URL
   const IFRAME_URL = APP_URL + "/embed?orgId=" + encodeURIComponent(orgId);
 
   // 3. Create the floating button

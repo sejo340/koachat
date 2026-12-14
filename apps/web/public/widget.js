@@ -2,16 +2,27 @@
 // Customers embed this with: <script src="YOUR_DOMAIN/widget.js" data-org-id="ORG_ID"></script>
 
 (function () {
-  // 1. Read the org ID from the script tag's data attribute
-  const scriptTag = document.currentScript;
+  console.log("KoaChat widget starting...");
+
+  // Find the script tag that loaded this file
+  // document.currentScript can be null in some browsers/contexts
+  const scriptTag = document.currentScript || document.querySelector('script[src*="widget.js"]');
+
+  if (!scriptTag) {
+    console.error("KoaChat: Could not find script tag");
+    return;
+  }
+
   const orgId = scriptTag.getAttribute("data-org-id");
   if (!orgId) {
     console.error("KoaChat: Missing data-org-id attribute on script tag");
     return;
   }
 
+  console.log("KoaChat widget loaded for org:", orgId);
+
   // 2. Configuration
-  const APP_URL = "https://koachat-i5md.vercel.app"; // Production URL
+  const APP_URL = "https://koachat-i5md.vercel.app";
   const IFRAME_URL = APP_URL + "/embed?orgId=" + encodeURIComponent(orgId);
 
   // 3. Create the floating button
@@ -79,4 +90,5 @@
   // 6. Inject into the page
   document.body.appendChild(container);
   document.body.appendChild(button);
+  console.log("KoaChat widget injected into page");
 })();
